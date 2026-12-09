@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Transaction | FinTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="{{ url_for('dashboard') }}" class="logo">FinTrack.</a>
+    <a href="{{ url_for('transactions') }}">Transactions</a>
+</nav>
+
+<main class="form-page">
+    <div class="form-card">
+        <h1>Edit Transaction</h1>
+        <p>Update your financial record.</p>
+
+        <form method="POST">
+            <label>Transaction Name</label>
+            <input type="text" name="title"
+                   value="{{ transaction.title }}" required maxlength="100">
+
+            <label>Amount</label>
+            <input type="number" name="amount"
+                   value="{{ transaction.amount }}"
+                   min="0.01" max="1000000000"
+                   step="0.01" required>
+
+            <label>Category</label>
+            <select name="category" required>
+                {% for category in categories %}
+                <option value="{{ category }}"
+                    {% if transaction.category == category %}selected{% endif %}>
+                    {{ category }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <label>Transaction Type</label>
+            <select name="transaction_type" required>
+                <option value="income"
+                    {% if transaction.transaction_type == 'income' %}selected{% endif %}>
+                    Income
+                </option>
+                <option value="expense"
+                    {% if transaction.transaction_type == 'expense' %}selected{% endif %}>
+                    Expense
+                </option>
+            </select>
+
+            <label>Date</label>
+            <input type="date" name="transaction_date"
+                   value="{{ transaction.transaction_date }}" required>
+
+            <button type="submit">Save Changes</button>
+            <a href="{{ url_for('transactions') }}" class="cancel-link">Cancel</a>
+        </form>
+    </div>
+</main>
+
+</body>
+</html>

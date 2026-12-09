@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="{{ url_for('dashboard') }}" class="logo">FinTrack.</a>
+    <div>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('transactions') }}">Transactions</a>
+    </div>
+</nav>
+
+<main class="container">
+
+    <header class="page-header">
+        <div>
+            <span class="tag">PERSONAL FINANCE</span>
+            <h1>Financial Overview</h1>
+            <p>Here's your financial summary for {{ month }}.</p>
+        </div>
+        <div class="date-label">{{ month }}</div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="stats-grid">
+
+        <div class="stat-card">
+            <span>Total Income</span>
+            <h2>{{ "%.2f"|format(data.income) }}</h2>
+            <small>Current month</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Total Expenses</span>
+            <h2>{{ "%.2f"|format(data.expenses) }}</h2>
+            <small>Current month</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Remaining Balance</span>
+            <h2>{{ "%.2f"|format(data.balance) }}</h2>
+            <small>Income minus expenses</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Monthly Budget</span>
+            <h2>{{ "%.2f"|format(data.budget) }}</h2>
+            <small>Remaining: {{ "%.2f"|format(data.remaining_budget) }}</small>
+        </div>
+
+    </section>
+
+    <section class="content-grid">
+
+        <div class="panel">
+            <h2>Add Transaction</h2>
+            <p class="panel-description">Record your income or spending.</p>
+
+            <form action="{{ url_for('add_transaction') }}" method="POST">
+
+                <label>Transaction Name</label>
+                <input type="text" name="title"
+                       placeholder="e.g. Grocery shopping"
+                       maxlength="100" required>
+
+                <label>Amount</label>
+                <input type="number" name="amount"
+                       placeholder="0.00" min="0.01"
+                       max="1000000000" step="0.01" required>
+
+                <label>Category</label>
+                <select name="category" required>
+                    {% for category in categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+
+                <label>Type</label>
+                <select name="transaction_type" required>
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+
+                <label>Date</label>
+                <input type="date" name="transaction_date"
+                       value="{{ month }}-{{ '%02d'|format(1) }}"
+                       required id="transactionDate">
+
+                <button type="submit" class="primary-btn">
+                    Add Transaction
+                </button>
+
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2>Monthly Budget</h2>
+            <p class="panel-description">Set your spending limit for this month.</p>
+
+            <div class="budget-display">
+                <h2>{{ "%.2f"|format(data.expenses) }}</h2>
+                <span>spent this month</span>
+            </div>
+
+            {% if data.budget > 0 %}
+                <div class="progress-track">
+                    <div class="progress-fill"
+                         style="width: {{ [data.expenses / data.budget * 100, 100]|min }}%">
+                    </div>
+                </div>
+
+                <p class="budget-note">
+                    {{ "%.1f"|format(data.expenses / data.budget * 100) }}% of budget used
+                </p>
+            {% else %}
+                <p class="budget-note">You haven't set a budget yet.</p>
+            {% endif %}
+
+            <form action="{{ url_for('set_budget') }}" method="POST">
+                <label>Monthly Budget Amount</label>
+                <input type="number" name="budget"
+                       placeholder="Enter budget"
+                       min="0.01" max="1000000000"
+                       step="0.01" required>
+
+                <button type="submit" class="secondary-btn">
+                    Save Budget
+                </button>
+            </form>
+        </div>
+
+    </section>
+
+    <section class="charts-grid">
+
+        <div class="panel chart-panel">
+            <h2>Expense Breakdown</h2>
+            <canvas id="expenseChart"></canvas>
+            {% if not category_data %}
+                <p class="empty">Add expenses to see your chart.</p>
+            {% endif %}
+        </div>
+
+        <div class="panel chart-panel">
+            <h2>Income vs Expenses</h2>
+            <canvas id="comparisonChart"></canvas>
+        </div>
+
+    </section>
+
+    <section class="panel recent-panel">
+        <div class="section-heading">
+            <h2>Recent Transactions</h2>
+            <a href="{{ url_for('transactions') }}">View All →</a>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in transactions %}
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td>{{ item.category }}</td>
+                        <td>{{ item.transaction_date }}</td>
+                        <td>
+                            <span class="{{ item.transaction_type }}">
+                                {{ item.transaction_type|title }}
+                            </span>
+                        </td>
+                        <td>{{ "%.2f"|format(item.amount) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="empty">
+                            No transactions this month yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    const categories = {{ category_data|map(attribute='category')|list|tojson }};
+    const categoryTotals = {{ category_data|map(attribute='total')|list|tojson }};
+
+    const income = {{ data.income|tojson }};
+    const expenses = {{ data.expenses|tojson }};
+
+    createExpenseChart(categories, categoryTotals);
+    createComparisonChart(income, expenses);
+</script>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
